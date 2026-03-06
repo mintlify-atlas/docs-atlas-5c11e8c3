@@ -1,0 +1,100 @@
+{
+  "projectType": "frontend",
+  "projectName": "SupermarketWEB",
+  "projectDescription": "ASP.NET Core Razor Pages web application for supermarket inventory and customer management with authentication.",
+  "theme": "almond",
+  "primaryColor": "#2d6a4f",
+  "lightColor": "#52b788",
+  "darkColor": "#1b4332",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "configuration"
+            ]
+          },
+          {
+            "group": "Core Features",
+            "pages": [
+              "features/authentication",
+              "features/product-management",
+              "features/category-management",
+              "features/customer-management",
+              "features/payment-modes"
+            ]
+          },
+          {
+            "group": "Data Models",
+            "pages": [
+              "models/overview",
+              "models/product",
+              "models/category",
+              "models/customer",
+              "models/paymode",
+              "models/user"
+            ]
+          },
+          {
+            "group": "Development",
+            "pages": [
+              "development/database-setup",
+              "development/project-structure",
+              "development/razor-pages"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "API Reference",
+        "groups": [
+          {
+            "group": "Database Context",
+            "pages": [
+              "api/supermarket-context"
+            ]
+          },
+          {
+            "group": "Page Models",
+            "pages": [
+              "api/page-models"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Cookie-based authentication with user registration and login",
+    "Product inventory management with category relationships",
+    "Customer information management with full contact details",
+    "Payment mode configuration and tracking",
+    "Entity Framework Core with SQL Server integration",
+    "CRUD operations for all major entities"
+  ],
+  "publicApiSurface": [
+    "SupermarketContext",
+    "Product",
+    "Category",
+    "Customer",
+    "PayMode",
+    "User",
+    "DbSet<Product>",
+    "DbSet<Category>",
+    "DbSet<Customer>",
+    "DbSet<PayMode>",
+    "DbSet<User>",
+    "/Account/Login",
+    "/Account/Register",
+    "/Account/Logout",
+    "/Categories",
+    "/Products",
+    "/Customers",
+    "/PayModes"
+  ]
+}
