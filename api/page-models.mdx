@@ -1,0 +1,410 @@
+---
+title: "PageModel Pattern"
+description: "Understanding Razor Pages PageModel classes and common patterns in SupermarketWEB"
+---
+
+## Overview
+
+ASP.NET Core Razor Pages uses the PageModel pattern to separate presentation logic from the view. Each `.cshtml` Razor Page has a corresponding `.cshtml.cs` code-behind file containing a PageModel class that handles HTTP requests and prepares data for the view.
+
+## PageModel Architecture
+
+PageModel classes inherit from `PageModel` base class and serve as the controller for a Razor Page. They encapsulate:
+
+- Request handling (OnGet, OnPost, etc.)
+- Model binding
+- Data access through injected services
+- Validation logic
+- Navigation and redirects
+
+## Class Structure
+
+A typical PageModel in SupermarketWEB follows this structure:
+
+```csharp
+[Authorize] // Optional: Require authentication
+public class IndexModel : PageModel
+{
+    private readonly SupermarketContext _context;
+
+    // Constructor with dependency injection
+    public IndexModel(SupermarketContext context)
+    {
+        _context = context;
+    }
+
+    // Properties for data binding
+    public IList<Product> Products { get; set; } = default!;
+
+    // Handler methods
+    public async Task OnGetAsync()
+    {
+        // GET request logic
+    }
+}
+```
+
+## Handler Methods
+
+Handler methods are called automatically based on HTTP verb and naming convention.
+
+### OnGet / OnGetAsync
+
+Handles GET requests, typically used to retrieve and display data:
+
+<CodeGroup>
+
+```csharp List Page (Categories/Index.cshtml.cs)
+public async Task OnGetAsync() 
+{
+    if (_context.Categories != null) 
+    {
+        Categories = await _context.Categories.ToListAsync();
+    }
+}
+```
+
+```csharp Edit Page (Products/Edit.cshtml.cs)
+public async Task<IActionResult> OnGetAsync(int? id)
+{
+    if (id == null || _context.Products == null)
+    {
+        return NotFound();
+    }
+
+    var product = await _context.Products.FirstOrDefaultAsync(m => m.Id == id);
+
+    if (product == null)
+    {
+        return NotFound();
+    }
+    Products = product;
+    return Page();
+}
+```
+
+```csharp Create Page (Categories/Create.cshtml.cs)
+public IActionResult OnGet() 
+{
+    return Page();
+}
+```
+
+</CodeGroup>
+
+### OnPost / OnPostAsync
+
+Handles POST requests, typically for form submissions:
+
+<CodeGroup>
+
+```csharp Create Operation (Categories/Create.cshtml.cs)
+[BindProperty]
+public Category Category { get; set; } = default!;
+
+public async Task<IActionResult> OnPostAsync() 
+{
+    if (!ModelState.IsValid || _context.Categories == null || Category == null) 
+    {
+        return Page();
+    }
+
+    _context.Categories.Add(Category);
+    await _context.SaveChangesAsync();
+
+    return RedirectToPage("./Index");
+}
+```
+
+```csharp Update Operation (Products/Edit.cshtml.cs)
+[BindProperty]
+public Product Products { get; set; } = default!;
+
+public async Task<IActionResult> OnPostAsync()
+{
+    if (!ModelState.IsValid)
+    {
+        return Page();
+    }
+
+    _context.Attach(Products).State = EntityState.Modified;
+
+    try
+    {
+        await _context.SaveChangesAsync();
+    }
+    catch (DbUpdateConcurrencyException)
+    {
+        if (!ProductExists(Products.Id))
+        {
+            return NotFound();
+        }
+        else
+        {
+            throw;
+        }
+    }
+
+    return RedirectToPage("./Index");
+}
+```
+
+```csharp Login (Account/Login.cshtml.cs)
+[BindProperty]
+public User User { get; set; } = default!;
+
+public async Task<IActionResult> OnPostAsync()
+{
+    if (!ModelState.IsValid) return Page();
+
+    var existUser = await _context.Users
+        .FirstOrDefaultAsync(u => u.Email == User.Email && u.Password == User.Password);
+
+    if (existUser != null)
+    {
+        var claims = new List<Claim>
+        {
+            new Claim(ClaimTypes.Name, "admin"),
+            new Claim(ClaimTypes.Email, User.Email),
+        };
+        var identity = new ClaimsIdentity(claims, "MyCookieAuth");
+        ClaimsPrincipal claimsPrincipal = new ClaimsPrincipal(identity);
+        await HttpContext.SignInAsync("MyCookieAuth", claimsPrincipal);
+        return RedirectToPage("/Index");
+    }
+    return Page();
+}
+```
+
+</CodeGroup>
+
+## Model Binding
+
+The `[BindProperty]` attribute enables automatic binding of form data to properties:
+
+```csharp
+[BindProperty]
+public Category Category { get; set; } = default!;
+```
+
+<Note>
+  By default, `[BindProperty]` only binds on POST requests. To bind on GET requests, use `[BindProperty(SupportsGet = true)]`.
+</Note>
+
+When a form is submitted:
+1. ASP.NET Core automatically maps form fields to the bound property
+2. Model validation is performed based on data annotations
+3. The bound data is available in OnPost handler methods
+
+## Common Patterns
+
+### CRUD Operations Pattern
+
+SupermarketWEB follows a consistent pattern across all entities:
+
+<Expandable title="Index Page - List all records">
+```csharp
+public IList<Category> Categories { get; set; } = default!;
+
+public async Task OnGetAsync() 
+{
+    if (_context.Categories != null) 
+    {
+        Categories = await _context.Categories.ToListAsync();
+    }
+}
+```
+</Expandable>
+
+<Expandable title="Create Page - Add new record">
+```csharp
+[BindProperty]
+public Category Category { get; set; } = default!;
+
+public IActionResult OnGet() 
+{
+    return Page();
+}
+
+public async Task<IActionResult> OnPostAsync() 
+{
+    if (!ModelState.IsValid || _context.Categories == null || Category == null) 
+    {
+        return Page();
+    }
+
+    _context.Categories.Add(Category);
+    await _context.SaveChangesAsync();
+
+    return RedirectToPage("./Index");
+}
+```
+</Expandable>
+
+<Expandable title="Edit Page - Update existing record">
+```csharp
+[BindProperty]
+public Product Products { get; set; } = default!;
+
+public async Task<IActionResult> OnGetAsync(int? id)
+{
+    if (id == null || _context.Products == null)
+    {
+        return NotFound();
+    }
+
+    var product = await _context.Products.FirstOrDefaultAsync(m => m.Id == id);
+
+    if (product == null)
+    {
+        return NotFound();
+    }
+    Products = product;
+    return Page();
+}
+
+public async Task<IActionResult> OnPostAsync()
+{
+    if (!ModelState.IsValid)
+    {
+        return Page();
+    }
+
+    _context.Attach(Products).State = EntityState.Modified;
+
+    try
+    {
+        await _context.SaveChangesAsync();
+    }
+    catch (DbUpdateConcurrencyException)
+    {
+        if (!ProductExists(Products.Id))
+        {
+            return NotFound();
+        }
+        else
+        {
+            throw;
+        }
+    }
+
+    return RedirectToPage("./Index");
+}
+
+private bool ProductExists(int id)
+{
+    return (_context.Products?.Any(e => e.Id == id)).GetValueOrDefault();
+}
+```
+</Expandable>
+
+### Dependency Injection Pattern
+
+All PageModels receive services through constructor injection:
+
+```csharp
+private readonly SupermarketContext _context;
+
+public IndexModel(SupermarketContext context) 
+{
+    _context = context;
+}
+```
+
+**Location Examples:**
+- `Pages/Categories/Index.cshtml.cs:15`
+- `Pages/Products/Index.cshtml.cs:15`
+- `Pages/Account/Login.cshtml.cs:15`
+
+### Authorization Pattern
+
+Protected pages use the `[Authorize]` attribute:
+
+```csharp
+[Authorize]
+public class IndexModel : PageModel
+{
+    // Only authenticated users can access this page
+}
+```
+
+Most CRUD pages (Categories, Products, Customers, PayModes) require authentication, while the Login page does not.
+
+## Return Types
+
+PageModel handler methods commonly return:
+
+<ResponseField name="void / Task" type="void">
+  Used when the page should be rendered automatically
+</ResponseField>
+
+<ResponseField name="IActionResult" type="IActionResult">
+  Provides flexibility to return different results (Page, Redirect, NotFound, etc.)
+</ResponseField>
+
+<ResponseField name="Page()" type="PageResult">
+  Renders the associated Razor Page with current model state
+</ResponseField>
+
+<ResponseField name="RedirectToPage()" type="RedirectToPageResult">
+  Redirects to another Razor Page, typically after successful POST operations
+</ResponseField>
+
+<ResponseField name="NotFound()" type="NotFoundResult">
+  Returns HTTP 404 when requested resource doesn't exist
+</ResponseField>
+
+## ModelState Validation
+
+PageModels automatically validate bound properties based on data annotations:
+
+```csharp
+public async Task<IActionResult> OnPostAsync() 
+{
+    if (!ModelState.IsValid) 
+    {
+        return Page(); // Re-render page with validation errors
+    }
+
+    // Proceed with data operations
+}
+```
+
+## Page Organization
+
+SupermarketWEB organizes pages by feature:
+
+```
+Pages/
+├── Categories/
+│   ├── Index.cshtml.cs    - List categories
+│   ├── Create.cshtml.cs   - Add new category
+│   ├── Edit.cshtml.cs     - Update category
+│   └── Delete.cshtml.cs   - Remove category
+├── Products/
+│   └── [Same CRUD structure]
+├── Customers/
+│   └── [Same CRUD structure]
+├── PayModes/
+│   └── [Same CRUD structure]
+└── Account/
+    ├── Login.cshtml.cs    - User authentication
+    ├── Register.cshtml.cs - User registration
+    └── Logout.cshtml.cs   - User logout
+```
+
+## Best Practices
+
+1. **Use async/await:** All database operations should be asynchronous
+2. **Validate input:** Always check ModelState before processing POST data
+3. **Handle null cases:** Check for null DbSets and parameters
+4. **Use PRG pattern:** Redirect after POST to prevent duplicate submissions
+5. **Return appropriate results:** Use NotFound() for missing resources
+6. **Follow naming conventions:** OnGetAsync, OnPostAsync, etc.
+7. **Keep logic thin:** Complex business logic should be in services, not PageModels
+
+## Related Documentation
+
+- [SupermarketContext](/api/supermarket-context)
+- [Authentication](/core-concepts/authentication)
+- [Database Configuration](/getting-started/configuration)

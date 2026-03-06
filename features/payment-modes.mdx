@@ -1,0 +1,410 @@
+---
+title: 'Payment Modes'
+description: 'Manage accepted payment methods and transaction types'
+---
+
+## Overview
+
+The Payment Modes module manages the different payment methods accepted by the supermarket. This system allows administrators to define, configure, and maintain various payment options available to customers.
+
+## PayMode Model
+
+The PayMode model (`Models/PayMode.cs:3-8`) defines payment method information:
+
+```csharp
+public class PayMode
+{
+    public int Id { get; set; }
+    public string Name { get; set; }
+    public string Observation { get; set; }
+}
+```
+
+### Properties
+
+| Property | Type | Description | Examples |
+|----------|------|-------------|----------|
+| `Id` | int | Unique identifier | 1, 2, 3 |
+| `Name` | string | Payment method name | "Cash", "Credit Card", "Debit Card" |
+| `Observation` | string | Additional notes or configuration details | "Visa and Mastercard only", "Exact change required" |
+
+<Info>
+The `Observation` field provides flexibility to store method-specific rules, restrictions, or processing instructions.
+</Info>
+
+## CRUD Operations
+
+<Steps>
+  <Step title="View Payment Methods">
+    List all configured payment modes in the system
+  </Step>
+  <Step title="Add New Method">
+    Create new payment methods as they become available
+  </Step>
+  <Step title="Update Details">
+    Modify payment method names or observations
+  </Step>
+  <Step title="Remove Method">
+    Deactivate payment methods no longer accepted
+  </Step>
+</Steps>
+
+## Listing Payment Modes
+
+The Index page (`Pages/PayModes/Index.cshtml.cs:22-28`) displays all payment methods:
+
+```csharp
+public IList<PayMode> PayModes { get; set; } = default!;
+
+public async Task OnGetAsync()
+{
+    if (_context.PayModes != null)
+    {
+        PayModes = await _context.PayModes.ToListAsync();
+    }
+}
+```
+
+All payment modes are loaded asynchronously and exposed through the `PayModes` property for display in the user interface.
+
+## Creating Payment Modes
+
+<Tabs>
+  <Tab title="GET Handler">
+    ```csharp
+    public IActionResult OnGet()
+    {
+        return Page();
+    }
+    ```
+    Displays the payment mode creation form to the user.
+  </Tab>
+  
+  <Tab title="POST Handler">
+    ```csharp
+    [BindProperty]
+    public PayMode PayMode { get; set; } = default!;
+
+    public async Task<IActionResult> OnPostAsync()
+    {
+        if (!ModelState.IsValid || _context.PayModes == null || PayMode == null)
+        {
+            return Page();
+        }
+
+        _context.PayModes.Add(PayMode);
+        await _context.SaveChangesAsync();
+
+        return RedirectToPage("./Index");
+    }
+    ```
+    Validates input and saves the new payment mode to the database.
+  </Tab>
+</Tabs>
+
+## Common Payment Methods
+
+<CardGroup cols={3}>
+  <Card title="Cash" icon="money-bill">
+    Traditional currency payment
+    
+    **Observation**: "Exact change preferred"
+  </Card>
+  
+  <Card title="Credit Card" icon="credit-card">
+    Card-based deferred payment
+    
+    **Observation**: "Visa, Mastercard, Amex accepted"
+  </Card>
+  
+  <Card title="Debit Card" icon="credit-card">
+    Direct bank account payment
+    
+    **Observation**: "All major networks accepted"
+  </Card>
+  
+  <Card title="Mobile Payment" icon="mobile-screen">
+    Digital wallet transactions
+    
+    **Observation**: "Apple Pay, Google Pay, Samsung Pay"
+  </Card>
+  
+  <Card title="Gift Card" icon="gift">
+    Store credit payment
+    
+    **Observation**: "Store gift cards only"
+  </Card>
+  
+  <Card title="Bank Transfer" icon="building-columns">
+    Electronic fund transfer
+    
+    **Observation**: "Requires verification"
+  </Card>
+</CardGroup>
+
+## Editing Payment Modes
+
+The Edit page handles updates to existing payment methods:
+
+```csharp
+[BindProperty]
+public PayMode PayMode { get; set; } = default!;
+
+public async Task<IActionResult> OnGetAsync(int? id)
+{
+    if (id == null || _context.PayModes == null)
+    {
+        return NotFound();
+    }
+
+    var payMode = await _context.PayModes.FirstOrDefaultAsync(m => m.Id == id);
+
+    if (payMode == null)
+    {
+        return NotFound();
+    }
+    PayMode = payMode;
+    return Page();
+}
+
+public async Task<IActionResult> OnPostAsync()
+{
+    if (!ModelState.IsValid)
+    {
+        return Page();
+    }
+
+    _context.Attach(PayMode).State = EntityState.Modified;
+
+    try
+    {
+        await _context.SaveChangesAsync();
+    }
+    catch (DbUpdateConcurrencyException)
+    {
+        if (!PayModeExists(PayMode.Id))
+        {
+            return NotFound();
+        }
+        else
+        {
+            throw;
+        }
+    }
+
+    return RedirectToPage("./Index");
+}
+```
+
+<Note>
+Editing payment modes is useful when updating processing rules, accepted card networks, or fee structures.
+</Note>
+
+## Deleting Payment Modes
+
+The Delete page provides confirmation before removing payment methods:
+
+```csharp
+[BindProperty]
+public PayMode PayMode { get; set; } = default!;
+
+public async Task<IActionResult> OnGetAsync(int? id)
+{
+    if (id == null || _context.PayModes == null)
+    {
+        return NotFound();
+    }
+
+    var payMode = await _context.PayModes.FirstOrDefaultAsync(m => m.Id == id);
+
+    if (payMode == null)
+    {
+        return NotFound();
+    }
+    else
+    {
+        PayMode = payMode;
+    }
+    return Page();
+}
+
+public async Task<IActionResult> OnPostAsync(int? id)
+{
+    if (id == null || _context.PayModes == null)
+    {
+        return NotFound();
+    }
+
+    var payMode = await _context.PayModes.FindAsync(id);
+
+    if (payMode != null)
+    {
+        PayMode = payMode;
+        _context.PayModes.Remove(payMode);
+        await _context.SaveChangesAsync();
+    }
+
+    return RedirectToPage("./Index");
+}
+```
+
+<Warning>
+Deleting a payment mode that has been used in transactions may cause referential integrity issues. Consider implementing soft deletes or preventing deletion of payment modes with transaction history.
+</Warning>
+
+## Authorization
+
+All payment mode management operations require authentication:
+
+```csharp
+[Authorize]
+public class IndexModel : PageModel
+{
+    // Implementation
+}
+```
+
+Only authenticated administrators can configure payment methods.
+
+## Database Context
+
+Payment modes are managed through the `SupermarketContext` (`Data/SupermarketContext.cs:16`):
+
+```csharp
+public DbSet<PayMode> PayModes { get; set; }
+```
+
+## Page Structure
+
+The payment mode management module follows the standard CRUD structure:
+
+| Page | Route | Purpose |
+|------|-------|---------|
+| Index | `/Pages/PayModes/Index.cshtml` | List all payment modes |
+| Create | `/Pages/PayModes/Create.cshtml` | Add new payment method |
+| Edit | `/Pages/PayModes/Edit.cshtml` | Update payment method details |
+| Delete | `/Pages/PayModes/Delete.cshtml` | Remove payment method |
+
+## Observation Field Usage
+
+The `Observation` field provides flexibility for storing payment method details:
+
+<Accordion title="Card Network Information">
+**Example**: "Accepts Visa, Mastercard, and American Express. Minimum purchase $5"
+
+Store information about which card networks are accepted and any minimum purchase requirements.
+</Accordion>
+
+<Accordion title="Processing Time">
+**Example**: "Instant verification" or "Requires 2-3 business days for bank transfer"
+
+Communicate expected processing times to cashiers and customers.
+</Accordion>
+
+<Accordion title="Fees and Surcharges">
+**Example**: "2.5% processing fee applied" or "No additional fees"
+
+Document any fees associated with the payment method.
+</Accordion>
+
+<Accordion title="Special Instructions">
+**Example**: "Request ID verification for purchases over $100"
+
+Provide operational guidelines for staff processing payments.
+</Accordion>
+
+## Enhanced Validation
+
+Consider adding validation to ensure data quality:
+
+```csharp
+public class PayMode
+{
+    public int Id { get; set; }
+    
+    [Required]
+    [StringLength(50)]
+    public string Name { get; set; }
+    
+    [StringLength(500)]
+    public string Observation { get; set; }
+}
+```
+
+## Integration Scenarios
+
+<CardGroup cols={2}>
+  <Card title="Transaction Processing" icon="cash-register">
+    Link payment modes to transaction records to track payment method usage
+  </Card>
+  
+  <Card title="Reporting" icon="chart-line">
+    Analyze which payment methods are most popular with customers
+  </Card>
+  
+  <Card title="Payment Gateway" icon="plug">
+    Map payment modes to external payment processor configurations
+  </Card>
+  
+  <Card title="Fee Calculation" icon="calculator">
+    Calculate transaction fees based on payment method selection
+  </Card>
+</CardGroup>
+
+## Best Practices
+
+<Steps>
+  <Step title="Clear Naming">
+    Use descriptive names that customers and staff easily understand
+  </Step>
+  <Step title="Complete Observations">
+    Document all important details, restrictions, and requirements
+  </Step>
+  <Step title="Regular Updates">
+    Keep payment method information current as policies change
+  </Step>
+  <Step title="Status Tracking">
+    Consider adding an Active/Inactive flag instead of deleting methods
+  </Step>
+</Steps>
+
+## Common Queries
+
+### Active Payment Methods Only
+
+```csharp
+// If implementing an IsActive field
+var activePayModes = await _context.PayModes
+    .Where(pm => pm.IsActive)
+    .ToListAsync();
+```
+
+### Most Used Payment Method
+
+```csharp
+// If linked to transactions
+var popularPayMode = await _context.Transactions
+    .GroupBy(t => t.PayModeId)
+    .Select(g => new { PayModeId = g.Key, Count = g.Count() })
+    .OrderByDescending(x => x.Count)
+    .FirstOrDefaultAsync();
+```
+
+### Search by Name
+
+```csharp
+var payMode = await _context.PayModes
+    .FirstOrDefaultAsync(pm => pm.Name.Contains(searchTerm));
+```
+
+## Future Enhancements
+
+Consider implementing these features for a more robust payment system:
+
+- **Payment Gateway Integration**: Connect to third-party processors
+- **Transaction Fees**: Track fees associated with each payment type
+- **Active Status**: Enable/disable payment methods without deletion
+- **Display Order**: Control the order payment methods appear in POS
+- **Icon Support**: Add icons for visual payment method identification
+- **Currency Support**: Handle multi-currency payment methods
+- **Validation Rules**: Store payment-specific validation logic

@@ -1,0 +1,138 @@
+---
+title: 'Data Models Overview'
+description: 'Complete overview of SupermarketWEB data models and entity relationships'
+---
+
+## Introduction
+
+SupermarketWEB uses Entity Framework Core with a set of interconnected data models that represent the core business entities. The application manages products, categories, customers, payment modes, and users through a centralized database context.
+
+## Database Context
+
+The `SupermarketContext` class inherits from `DbContext` and provides access to all entity sets in the application:
+
+```csharp
+using Microsoft.EntityFrameworkCore;
+using SupermarketWEB.Models;
+
+namespace SupermarketWEB.Data
+{
+    public class SupermarketContext : DbContext
+    {
+        public SupermarketContext(DbContextOptions options) : base(options)
+        {
+        }
+
+        public DbSet<Product> Products { get; set; }
+        public DbSet<Category> Categories { get; set; }
+        public DbSet<Customer> Customers { get; set; }
+        public DbSet<PayMode> PayModes { get; set; }
+        public DbSet<User> Users { get; set; }
+    }
+}
+```
+
+## Entity Relationships
+
+The data models form a structured hierarchy with the following relationships:
+
+<CardGroup cols={2}>
+  <Card title="Product-Category" icon="link">
+    Many-to-One relationship. Each Product belongs to one Category, and each Category can have multiple Products.
+  </Card>
+  <Card title="Independent Entities" icon="database">
+    Customer, PayMode, and User entities operate independently without direct foreign key relationships to other models.
+  </Card>
+</CardGroup>
+
+### Product-Category Relationship
+
+The primary relationship in the system is between Product and Category:
+
+- **Product** contains a `CategoryId` foreign key and a `Category` navigation property
+- **Category** contains a `Products` collection navigation property
+- This establishes a one-to-many relationship where one category can contain multiple products
+
+```csharp
+// Product side
+public int CategoryId { get; set; }
+public Category? Category { get; set; }
+
+// Category side
+public ICollection<Product>? Products { get; set; } = default!;
+```
+
+## Core Models
+
+<CardGroup cols={2}>
+  <Card title="Product" icon="box" href="/models/product">
+    Product inventory with pricing, stock levels, and category classification
+  </Card>
+  <Card title="Category" icon="folder" href="/models/category">
+    Product categorization with hierarchical organization
+  </Card>
+  <Card title="Customer" icon="user" href="/models/customer">
+    Customer information including personal details and contact information
+  </Card>
+  <Card title="PayMode" icon="credit-card" href="/models/paymode">
+    Payment method definitions for transaction processing
+  </Card>
+  <Card title="User" icon="user-lock" href="/models/user">
+    Authentication and user account management
+  </Card>
+</CardGroup>
+
+## Navigation Properties
+
+Navigation properties enable Entity Framework to load related data:
+
+<Info>
+  Navigation properties marked with `?` (nullable) indicate optional relationships that may be lazy-loaded or explicitly included in queries.
+</Info>
+
+**Eager Loading Example:**
+```csharp
+var products = context.Products
+    .Include(p => p.Category)
+    .ToList();
+```
+
+**Lazy Loading:**
+```csharp
+var product = context.Products.Find(id);
+var categoryName = product.Category?.Name; // Category loaded on access
+```
+
+## Data Annotations
+
+The models use data annotations for:
+
+- **Column Type Specifications**: `[Column(TypeName = "decimal(6,2)")]` for precise decimal handling
+- **Validation**: `[Required]` for mandatory fields
+- **Data Type Hints**: `[DataType(DataType.EmailAddress)]` and `[DataType(DataType.Password)]` for UI rendering
+
+<Note>
+  Data annotations provide both database schema configuration and client-side validation rules.
+</Note>
+
+## Entity States
+
+All models follow standard Entity Framework entity states:
+
+| State | Description |
+|-------|-------------|
+| **Added** | New entity to be inserted |
+| **Modified** | Existing entity with changes |
+| **Deleted** | Entity marked for deletion |
+| **Unchanged** | Tracked entity with no changes |
+| **Detached** | Entity not tracked by context |
+
+## Next Steps
+
+Explore individual model documentation for detailed property definitions, validation rules, and usage examples:
+
+- [Product Model](/models/product) - Inventory and pricing
+- [Category Model](/models/category) - Product classification
+- [Customer Model](/models/customer) - Customer management
+- [PayMode Model](/models/paymode) - Payment methods
+- [User Model](/models/user) - Authentication

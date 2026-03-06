@@ -1,97 +1,105 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "SupermarketWEB Documentation"
+description: "ASP.NET Core Razor Pages web application for supermarket inventory and customer management"
 ---
 
-## Setting up
+<img
+  className="block"
+  src="/images/hero-light.png"
+  alt="SupermarketWEB Hero Light"
+  style={{ borderRadius: '0.5rem' }}
+/>
 
-Get your documentation site up and running in minutes.
+## Welcome to SupermarketWEB
 
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
+SupermarketWEB is a comprehensive web application built with ASP.NET Core Razor Pages for managing supermarket operations. It provides a complete solution for inventory management, customer tracking, and payment processing with secure authentication.
 
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
+<CardGroup cols={2}>
   <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
+    title="Quick Start"
+    icon="rocket"
+    href="/installation"
   >
-    Edit your docs locally and preview them in real time.
+    Get up and running with SupermarketWEB in minutes
   </Card>
   <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
+    title="Configuration"
+    icon="gear"
+    href="/configuration"
   >
-    Customize the design and colors of your site to match your brand.
-  </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+    Configure database connection and application settings
   </Card>
   <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
+    title="Core Features"
+    icon="sparkles"
+    href="/features/product-management"
   >
-    Auto-generate API documentation from OpenAPI specifications.
-  </Card>
-</Columns>
-
-## Create beautiful pages
-
-Everything you need to create world-class documentation.
-
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
+    Explore product, category, and customer management
   </Card>
   <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
+    title="Data Models"
+    icon="database"
+    href="/models/overview"
   >
-    Add sample code to demonstrate how to use your product.
+    Understand the data structure and relationships
+  </Card>
+</CardGroup>
+
+## Key Features
+
+<CardGroup cols={2}>
+  <Card
+    title="Authentication"
+    icon="lock"
+    href="/features/authentication"
+  >
+    Secure cookie-based authentication with user registration and login
   </Card>
   <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
+    title="Product Management"
+    icon="box"
+    href="/features/product-management"
   >
-    Display images and other media.
+    Complete CRUD operations for inventory management with category relationships
   </Card>
   <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
+    title="Customer Management"
+    icon="users"
+    href="/features/customer-management"
   >
-    Write once and reuse across your docs.
+    Track customer information with full contact details and history
   </Card>
-</Columns>
+  <Card
+    title="Payment Modes"
+    icon="credit-card"
+    href="/features/payment-modes"
+  >
+    Configure and manage different payment methods and tracking
+  </Card>
+</CardGroup>
 
-## Need inspiration?
+## Technology Stack
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+SupermarketWEB is built with modern ASP.NET Core technologies:
+
+- **ASP.NET Core 8.0** - Latest .NET web framework with Razor Pages
+- **Entity Framework Core** - ORM for database operations with SQL Server
+- **Cookie Authentication** - Secure authentication without external dependencies
+- **Bootstrap** - Responsive UI framework for modern web design
+
+<CardGroup cols={2}>
+  <Card
+    title="Database Setup"
+    icon="server"
+    href="/development/database-setup"
+  >
+    Set up SQL Server and configure Entity Framework
+  </Card>
+  <Card
+    title="Project Structure"
+    icon="folder-tree"
+    href="/development/project-structure"
+  >
+    Learn about the application architecture
+  </Card>
+</CardGroup>

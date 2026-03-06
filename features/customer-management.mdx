@@ -1,0 +1,412 @@
+---
+title: 'Customer Management'
+description: 'Comprehensive customer information and relationship management'
+---
+
+## Overview
+
+The Customer Management module provides complete CRUD functionality for managing customer information. The system stores detailed customer profiles including personal information, contact details, and addresses.
+
+## Customer Model
+
+The Customer model (`Models/Customer.cs:3-13`) defines a comprehensive customer profile:
+
+```csharp
+public class Customer
+{
+    public int Id { get; set; }
+    public string Document { get; set; }
+    public string FirstName { get; set; }
+    public string LastName { get; set; }
+    public string Address { get; set; }
+    public DateTime Birthday { get; set; }
+    public string PhoneNumber { get; set; }
+    public string Email { get; set; }
+}
+```
+
+### Properties
+
+| Property | Type | Description | Example |
+|----------|------|-------------|---------|
+| `Id` | int | Unique identifier | 1 |
+| `Document` | string | Government-issued ID number | "12345678" |
+| `FirstName` | string | Customer's first name | "John" |
+| `LastName` | string | Customer's last name | "Smith" |
+| `Address` | string | Physical address | "123 Main St" |
+| `Birthday` | DateTime | Date of birth | 1990-05-15 |
+| `PhoneNumber` | string | Contact phone number | "+1-555-0123" |
+| `Email` | string | Email address | "john@example.com" |
+
+<Info>
+The Customer model captures all essential information needed for customer relationship management, loyalty programs, and communication.
+</Info>
+
+## CRUD Operations
+
+<Tabs>
+  <Tab title="List Customers">
+    ### Viewing All Customers
+    
+    The Index page (`Pages/Customers/Index.cshtml.cs:22-28`) displays all customer records:
+    
+    ```csharp
+    public IList<Customer> Customers { get; set; } = default!;
+
+    public async Task OnGetAsync()
+    {
+        if (_context.Customers != null)
+        {
+            Customers = await _context.Customers.ToListAsync();
+        }
+    }
+    ```
+    
+    The page loads all customers asynchronously and exposes them through the `Customers` property for display in the view.
+  </Tab>
+  
+  <Tab title="Create Customer">
+    ### Adding New Customers
+    
+    New customers are added through the Create page following the standard pattern:
+    
+    ```csharp
+    [BindProperty]
+    public Customer Customer { get; set; } = default!;
+
+    public async Task<IActionResult> OnPostAsync()
+    {
+        if (!ModelState.IsValid || _context.Customers == null || Customer == null)
+        {
+            return Page();
+        }
+
+        _context.Customers.Add(Customer);
+        await _context.SaveChangesAsync();
+
+        return RedirectToPage("./Index");
+    }
+    ```
+    
+    <Steps>
+      <Step title="Input Validation">
+        ModelState checks ensure all required fields are provided
+      </Step>
+      <Step title="Add to Context">
+        Customer is added to Entity Framework context
+      </Step>
+      <Step title="Persist Data">
+        SaveChangesAsync commits the new customer to the database
+      </Step>
+      <Step title="Navigate">
+        User is redirected to the customer list
+      </Step>
+    </Steps>
+  </Tab>
+  
+  <Tab title="Edit Customer">
+    ### Updating Customer Information
+    
+    The Edit page handles customer updates:
+    
+    ```csharp
+    [BindProperty]
+    public Customer Customer { get; set; } = default!;
+
+    public async Task<IActionResult> OnGetAsync(int? id)
+    {
+        if (id == null || _context.Customers == null)
+        {
+            return NotFound();
+        }
+
+        var customer = await _context.Customers.FirstOrDefaultAsync(m => m.Id == id);
+
+        if (customer == null)
+        {
+            return NotFound();
+        }
+        Customer = customer;
+        return Page();
+    }
+
+    public async Task<IActionResult> OnPostAsync()
+    {
+        if (!ModelState.IsValid)
+        {
+            return Page();
+        }
+
+        _context.Attach(Customer).State = EntityState.Modified;
+
+        try
+        {
+            await _context.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            if (!CustomerExists(Customer.Id))
+            {
+                return NotFound();
+            }
+            else
+            {
+                throw;
+            }
+        }
+
+        return RedirectToPage("./Index");
+    }
+    ```
+  </Tab>
+  
+  <Tab title="Delete Customer">
+    ### Removing Customer Records
+    
+    The Delete page provides confirmation before removing customers:
+    
+    ```csharp
+    [BindProperty]
+    public Customer Customer { get; set; } = default!;
+
+    public async Task<IActionResult> OnGetAsync(int? id)
+    {
+        if (id == null || _context.Customers == null)
+        {
+            return NotFound();
+        }
+
+        var customer = await _context.Customers.FirstOrDefaultAsync(m => m.Id == id);
+
+        if (customer == null)
+        {
+            return NotFound();
+        }
+        else
+        {
+            Customer = customer;
+        }
+        return Page();
+    }
+
+    public async Task<IActionResult> OnPostAsync(int? id)
+    {
+        if (id == null || _context.Customers == null)
+        {
+            return NotFound();
+        }
+
+        var customer = await _context.Customers.FindAsync(id);
+
+        if (customer != null)
+        {
+            Customer = customer;
+            _context.Customers.Remove(customer);
+            await _context.SaveChangesAsync();
+        }
+
+        return RedirectToPage("./Index");
+    }
+    ```
+  </Tab>
+</Tabs>
+
+## Customer Information Fields
+
+### Personal Information
+
+<CardGroup cols={2}>
+  <Card title="Document" icon="id-card">
+    Government-issued identification number for unique customer identification
+  </Card>
+  
+  <Card title="Name" icon="user">
+    Full name split into FirstName and LastName for proper addressing
+  </Card>
+  
+  <Card title="Birthday" icon="cake-candles">
+    Date of birth for age verification and birthday promotions
+  </Card>
+  
+  <Card title="Address" icon="location-dot">
+    Physical address for delivery and communication purposes
+  </Card>
+</CardGroup>
+
+### Contact Information
+
+<CardGroup cols={2}>
+  <Card title="Email" icon="envelope">
+    Primary email address for digital communication
+  </Card>
+  
+  <Card title="Phone Number" icon="phone">
+    Contact phone number for urgent communication
+  </Card>
+</CardGroup>
+
+## Authorization
+
+All customer management operations require authentication:
+
+```csharp
+[Authorize]
+public class IndexModel : PageModel
+{
+    // Implementation
+}
+```
+
+<Warning>
+Customer data contains personally identifiable information (PII). Only authenticated users can access customer management features.
+</Warning>
+
+## Database Context
+
+Customers are managed through the `SupermarketContext` (`Data/SupermarketContext.cs:15`):
+
+```csharp
+public DbSet<Customer> Customers { get; set; }
+```
+
+## Page Structure
+
+The customer management module consists of four Razor Pages:
+
+| Page | Route | Purpose |
+|------|-------|---------|
+| Index | `/Pages/Customers/Index.cshtml` | Display all customers |
+| Create | `/Pages/Customers/Create.cshtml` | Add new customer |
+| Edit | `/Pages/Customers/Edit.cshtml` | Update customer details |
+| Delete | `/Pages/Customers/Delete.cshtml` | Remove customer record |
+
+## Validation Best Practices
+
+Consider adding validation attributes to ensure data quality:
+
+```csharp
+public class Customer
+{
+    public int Id { get; set; }
+    
+    [Required]
+    [StringLength(20)]
+    public string Document { get; set; }
+    
+    [Required]
+    [StringLength(50)]
+    public string FirstName { get; set; }
+    
+    [Required]
+    [StringLength(50)]
+    public string LastName { get; set; }
+    
+    [Required]
+    [StringLength(200)]
+    public string Address { get; set; }
+    
+    [Required]
+    [DataType(DataType.Date)]
+    public DateTime Birthday { get; set; }
+    
+    [Required]
+    [Phone]
+    [StringLength(20)]
+    public string PhoneNumber { get; set; }
+    
+    [Required]
+    [EmailAddress]
+    [StringLength(100)]
+    public string Email { get; set; }
+}
+```
+
+<Note>
+Adding data annotations improves input validation and provides better user feedback when invalid data is entered.
+</Note>
+
+## Common Operations
+
+### Search by Email
+
+```csharp
+var customer = await _context.Customers
+    .FirstOrDefaultAsync(c => c.Email == email);
+```
+
+### Search by Document
+
+```csharp
+var customer = await _context.Customers
+    .FirstOrDefaultAsync(c => c.Document == documentNumber);
+```
+
+### Find Customers by Name
+
+```csharp
+var customers = await _context.Customers
+    .Where(c => c.FirstName.Contains(searchTerm) || c.LastName.Contains(searchTerm))
+    .ToListAsync();
+```
+
+### Birthday List for Current Month
+
+```csharp
+var currentMonth = DateTime.Now.Month;
+var birthdayCustomers = await _context.Customers
+    .Where(c => c.Birthday.Month == currentMonth)
+    .OrderBy(c => c.Birthday.Day)
+    .ToListAsync();
+```
+
+## Privacy and Security
+
+<CardGroup cols={2}>
+  <Card title="PII Protection" icon="shield-halved">
+    Customer data contains sensitive PII requiring proper protection
+  </Card>
+  
+  <Card title="Access Control" icon="lock">
+    Implement role-based access for viewing customer information
+  </Card>
+  
+  <Card title="Audit Logging" icon="clipboard-list">
+    Track who accesses and modifies customer records
+  </Card>
+  
+  <Card title="Data Encryption" icon="key">
+    Consider encrypting sensitive fields at rest and in transit
+  </Card>
+</CardGroup>
+
+## Advanced Features
+
+<Accordion title="Customer Segmentation">
+Group customers by demographics, purchase history, or behavior for targeted marketing campaigns.
+</Accordion>
+
+<Accordion title="Loyalty Programs">
+Use customer data to implement point-based loyalty programs and track reward balances.
+</Accordion>
+
+<Accordion title="Purchase History">
+Link customers to their transaction history for personalized recommendations and analytics.
+</Accordion>
+
+<Accordion title="Communication Preferences">
+Add fields to track customer preferences for email, SMS, and promotional communications.
+</Accordion>
+
+## GDPR Compliance
+
+For international deployments, consider implementing:
+
+- **Right to Access**: Allow customers to request their data
+- **Right to Rectification**: Easy data correction mechanisms
+- **Right to Erasure**: "Delete my account" functionality
+- **Data Portability**: Export customer data in standard formats
+- **Consent Management**: Track consent for data processing and marketing
+
+<Warning>
+Deleting customer records may impact referential integrity if linked to orders or transactions. Consider soft deletes or data archival strategies.
+</Warning>

@@ -1,0 +1,291 @@
+---
+title: 'Category Management'
+description: 'Organize products with hierarchical category management'
+---
+
+## Overview
+
+The Category Management module provides CRUD operations for organizing products into categories. Categories help structure the product catalog and enable filtering and navigation.
+
+## Category Model
+
+The Category model (`Models/Category.cs:5-11`) defines the structure for product categories:
+
+```csharp
+public class Category
+{
+    public int Id { get; set; }
+    public string Name { get; set; }
+    public string? Description { get; set; }
+    public ICollection<Product>? Products { get; set; } = default!;
+}
+```
+
+### Properties
+
+| Property | Type | Required | Description |
+|----------|------|----------|-------------|
+| `Id` | int | Yes | Unique identifier |
+| `Name` | string | Yes | Category name |
+| `Description` | string? | No | Optional category description |
+| `Products` | ICollection\<Product\>? | No | Collection of products in this category |
+
+<Info>
+The `Products` collection is a navigation property that establishes a one-to-many relationship with the Product model.
+</Info>
+
+## CRUD Operations
+
+<Steps>
+  <Step title="List Categories">
+    View all categories in the system
+  </Step>
+  <Step title="Create Category">
+    Add new categories to organize products
+  </Step>
+  <Step title="Edit Category">
+    Update category name or description
+  </Step>
+  <Step title="Delete Category">
+    Remove categories from the system
+  </Step>
+</Steps>
+
+## Listing Categories
+
+The Index page (`Pages/Categories/Index.cshtml.cs:22-28`) retrieves all categories:
+
+```csharp
+public IList<Category> Categories { get; set; } = default!;
+
+public async Task OnGetAsync() 
+{
+    if (_context.Categories != null) 
+    {
+        Categories = await _context.Categories.ToListAsync();
+    }
+}
+```
+
+The page model exposes a `Categories` property that contains all categories from the database. Entity Framework Core's `ToListAsync()` efficiently loads the data asynchronously.
+
+## Creating Categories
+
+Categories can be created through the `/Pages/Categories/Create.cshtml` page, following the standard pattern:
+
+<Tabs>
+  <Tab title="GET Handler">
+    ```csharp
+    public IActionResult OnGet()
+    {
+        return Page();
+    }
+    ```
+    Displays the category creation form.
+  </Tab>
+  
+  <Tab title="POST Handler">
+    ```csharp
+    [BindProperty]
+    public Category Category { get; set; } = default!;
+
+    public async Task<IActionResult> OnPostAsync()
+    {
+        if (!ModelState.IsValid || _context.Categories == null || Category == null)
+        {
+            return Page();
+        }
+
+        _context.Categories.Add(Category);
+        await _context.SaveChangesAsync();
+
+        return RedirectToPage("./Index");
+    }
+    ```
+    Validates and saves the new category.
+  </Tab>
+</Tabs>
+
+## Product Relationship
+
+Categories maintain a one-to-many relationship with products:
+
+```csharp
+public ICollection<Product>? Products { get; set; } = default!;
+```
+
+### Relationship Benefits
+
+<CardGroup cols={2}>
+  <Card title="Product Organization" icon="folder-tree">
+    Group related products together for easier management
+  </Card>
+  
+  <Card title="Navigation" icon="filter">
+    Enable filtering and browsing products by category
+  </Card>
+  
+  <Card title="Data Integrity" icon="link">
+    Foreign key relationship ensures valid product-category associations
+  </Card>
+  
+  <Card title="Cascade Operations" icon="arrows-split-up-and-left">
+    Handle dependent product records when modifying categories
+  </Card>
+</CardGroup>
+
+<Warning>
+Deleting a category that contains products may fail due to foreign key constraints. Consider implementing cascade delete or preventing deletion of categories with products.
+</Warning>
+
+## Authorization
+
+All category management operations require authentication:
+
+```csharp
+[Authorize]
+public class IndexModel : PageModel
+{
+    // Implementation
+}
+```
+
+Only authenticated users can create, edit, or delete categories.
+
+## Database Context
+
+Categories are managed through the `SupermarketContext` (`Data/SupermarketContext.cs:14`):
+
+```csharp
+public DbSet<Category> Categories { get; set; }
+```
+
+## Page Structure
+
+The category management module follows the standard CRUD structure:
+
+| Page | Route | Purpose |
+|------|-------|---------|
+| Index | `/Pages/Categories/Index.cshtml` | List all categories |
+| Create | `/Pages/Categories/Create.cshtml` | Add new category |
+| Edit | `/Pages/Categories/Edit.cshtml` | Modify existing category |
+| Delete | `/Pages/Categories/Delete.cshtml` | Remove category |
+
+## Implementation Pattern
+
+All category pages follow a consistent pattern:
+
+<Accordion title="Dependency Injection">
+```csharp
+private readonly SupermarketContext _context;
+
+public IndexModel(SupermarketContext context) 
+{
+    _context = context;
+}
+```
+The SupermarketContext is injected for database access.
+</Accordion>
+
+<Accordion title="Model Binding">
+```csharp
+[BindProperty]
+public Category Category { get; set; } = default!;
+```
+The `[BindProperty]` attribute enables automatic form data binding.
+</Accordion>
+
+<Accordion title="Async Operations">
+```csharp
+await _context.Categories.ToListAsync();
+await _context.SaveChangesAsync();
+```
+All database operations are asynchronous for optimal performance.
+</Accordion>
+
+## Loading Related Products
+
+To load categories with their products, use Entity Framework's Include method:
+
+```csharp
+var categoriesWithProducts = await _context.Categories
+    .Include(c => c.Products)
+    .ToListAsync();
+```
+
+This eagerly loads the product collection for each category, avoiding the N+1 query problem.
+
+<Note>
+The `Include` method should only be used when you actually need the related products. For the category list page, loading products for every category may be unnecessary and impact performance.
+</Note>
+
+## Validation
+
+Consider adding validation attributes to ensure data quality:
+
+```csharp
+public class Category
+{
+    public int Id { get; set; }
+    
+    [Required]
+    [StringLength(100)]
+    public string Name { get; set; }
+    
+    [StringLength(500)]
+    public string? Description { get; set; }
+    
+    public ICollection<Product>? Products { get; set; } = default!;
+}
+```
+
+## Best Practices
+
+<CardGroup cols={2}>
+  <Card title="Unique Names" icon="fingerprint">
+    Ensure category names are unique to avoid confusion
+  </Card>
+  
+  <Card title="Soft Delete" icon="clock-rotate-left">
+    Consider soft deletes instead of hard deletes to preserve history
+  </Card>
+  
+  <Card title="Hierarchical Categories" icon="sitemap">
+    For complex catalogs, implement parent-child category relationships
+  </Card>
+  
+  <Card title="Category Counts" icon="hashtag">
+    Display product counts per category for better insights
+  </Card>
+</CardGroup>
+
+## Common Queries
+
+### Categories with Product Count
+
+```csharp
+var categoriesWithCount = await _context.Categories
+    .Select(c => new 
+    {
+        Category = c,
+        ProductCount = c.Products != null ? c.Products.Count : 0
+    })
+    .ToListAsync();
+```
+
+### Finding Empty Categories
+
+```csharp
+var emptyCategories = await _context.Categories
+    .Where(c => c.Products == null || c.Products.Count == 0)
+    .ToListAsync();
+```
+
+### Most Popular Categories
+
+```csharp
+var popularCategories = await _context.Categories
+    .OrderByDescending(c => c.Products != null ? c.Products.Count : 0)
+    .Take(10)
+    .ToListAsync();
+```
